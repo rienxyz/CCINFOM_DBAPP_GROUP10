@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../functions.php';
 
 // ==========================================
-// 1. READ FILTERS (all optional)
+// 1. READ FILTERS
 // ==========================================
 $start_date    = $_GET['start_date'] ?? '';
 $end_date      = $_GET['end_date'] ?? '';
