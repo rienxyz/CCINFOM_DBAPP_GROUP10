@@ -2,9 +2,13 @@
 require_once __DIR__ . '/../functions.php';
 
 $unpaid = $pdo->query(
-    "SELECT p.payment_id, p.order_id, p.amount_paid, o.order_status
-     FROM Payment p JOIN customer_order o ON p.order_id=o.order_id
-     WHERE p.payment_status='unpaid' ORDER BY p.payment_id DESC")->fetchAll();
+    "SELECT p.payment_id, p.order_id, p.amount_paid, o.order_status,
+            c.first_name, c.last_name
+     FROM Payment p
+     JOIN customer_order o ON p.order_id = o.order_id
+     JOIN Customer c ON o.customer_id = c.customer_id
+     WHERE p.payment_status = 'unpaid' AND o.order_status != 'cancelled'
+     ORDER BY p.payment_id DESC")->fetchAll();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pid    = (int) post('payment_id');
@@ -44,8 +48,9 @@ include __DIR__ . '/../header.php';
     <option value="">— select —</option>
     <?php foreach ($unpaid as $p): ?>
       <option value="<?= $p['payment_id'] ?>">
-        Payment #<?= $p['payment_id'] ?> — Order #<?= $p['order_id'] ?>
-        — ₱<?= number_format($p['amount_paid'],2) ?> (order: <?= $p['order_status'] ?>)
+        Payment #<?= $p['payment_id'] ?> - Order #<?= $p['order_id'] ?>
+        (<?= h($p['first_name'] . ' ' . $p['last_name']) ?>)
+        - ₱<?= number_format($p['amount_paid'], 2) ?> [<?= $p['order_status'] ?>]
       </option>
     <?php endforeach; ?>
   </select>
