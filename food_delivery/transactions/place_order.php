@@ -4,6 +4,11 @@ require_once __DIR__ . '/../functions.php';
 $customers   = $pdo->query("SELECT * FROM Customer WHERE account_status='active'")->fetchAll();
 $restaurants = $pdo->query("SELECT * FROM Restaurant WHERE active_status='active'")->fetchAll();
 $riders      = $pdo->query("SELECT * FROM Delivery_Rider WHERE delivery_status='available'")->fetchAll();
+$menu_items  = $pdo->query(
+    "SELECT item_id, restaurant_id, item_name, price, stock_quantity
+     FROM Menu_Item
+     WHERE available_status='available' AND stock_quantity > 0
+     ORDER BY item_name")->fetchAll();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $cust_id     = (int) post('customer_id');
@@ -39,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($qty < 1) throw new Exception("Invalid quantity.");
             $check->execute([(int)$iid, $rest_id]);
             $it = $check->fetch();
-            if (!$it)                    throw new Exception("Item $iid not from this restaurant.");
+            if (!$it) throw new Exception("Item $iid not from this restaurant.");
             if ($it['available_status'] !== 'available') throw new Exception("Item {$iid} unavailable.");
             if ($it['stock_quantity'] < $qty) throw new Exception("Not enough stock for item $iid.");
             $validated[] = ['id' => (int)$iid, 'qty' => $qty, 'price' => $it['price']];
@@ -78,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $dec_stock->execute([$v['qty'], $v['id']]);
         }
 
-        // 6. Assign rider → busy
+        // 6. Assign rider -> busy
         $pdo->prepare("UPDATE Delivery_Rider SET delivery_status='busy' WHERE rider_id=?")
             ->execute([$rider_id]);
 
@@ -107,27 +112,27 @@ include __DIR__ . '/../header.php';
   <div class="row g-3">
     <div class="col-md-4"><label class="form-label">Customer</label>
       <select name="customer_id" class="form-select" required>
-        <option value="">— select —</option>
+        <option value="">- select -</option>
         <?php foreach ($customers as $c): ?>
           <option value="<?= $c['customer_id'] ?>">
-            #<?= $c['customer_id'] ?> — <?= h($c['first_name'].' '.$c['last_name']) ?>
+            #<?= $c['customer_id'] ?> - <?= h($c['first_name'].' '.$c['last_name']) ?>
             (<?= $c['loyalty_points'] ?> pts)
           </option>
         <?php endforeach; ?>
       </select></div>
     <div class="col-md-4"><label class="form-label">Restaurant</label>
-      <select name="restaurant_id" class="form-select" required>
-        <option value="">— select —</option>
+      <select name="restaurant_id" id="restaurant_select" class="form-select" required>
+        <option value="">- select -</option>
         <?php foreach ($restaurants as $r): ?>
           <option value="<?= $r['restaurant_id'] ?>"><?= h($r['restaurant_name']) ?></option>
         <?php endforeach; ?>
       </select></div>
     <div class="col-md-4"><label class="form-label">Rider (available only)</label>
       <select name="rider_id" class="form-select" required>
-        <option value="">— select —</option>
+        <option value="">- select -</option>
         <?php foreach ($riders as $r): ?>
           <option value="<?= $r['rider_id'] ?>">
-            #<?= $r['rider_id'] ?> — <?= h($r['first_name'].' '.$r['last_name']) ?>
+            #<?= $r['rider_id'] ?> - <?= h($r['first_name'].' '.$r['last_name']) ?>
           </option>
         <?php endforeach; ?>
       </select></div>
@@ -140,10 +145,14 @@ include __DIR__ . '/../header.php';
   <h5 class="mt-4">Items</h5>
   <div id="item-rows">
     <div class="row g-2 mb-2 item-row">
-      <div class="col-md-8"><input class="form-control" name="item_id[]"
-           placeholder="Menu Item ID" required></div>
-      <div class="col-md-3"><input class="form-control" name="quantity[]"
-           type="number" min="1" value="1" required></div>
+      <div class="col-md-8">
+        <select class="form-select item-select" name="item_id[]" required>
+          <option value="">- select a restaurant first -</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <input class="form-control" name="quantity[]" type="number" min="1" value="1" required>
+      </div>
     </div>
   </div>
   <button type="button" class="btn btn-sm btn-outline-primary" onclick="addRow()">+ Add item row</button>
@@ -155,9 +164,40 @@ include __DIR__ . '/../header.php';
 </form>
 
 <script>
+const allMenuItems = <?= json_encode($menu_items) ?>;
+
+function populateSelect(selectEl) {
+  const restId = document.getElementById('restaurant_select').value;
+  selectEl.innerHTML = '';
+
+  if (!restId) {
+    selectEl.innerHTML = '<option value="">- select a restaurant first -</option>';
+    return;
+  }
+
+  const filtered = allMenuItems.filter(it => String(it.restaurant_id) === String(restId));
+  if (filtered.length === 0) {
+    selectEl.innerHTML = '<option value="">No available items for this restaurant</option>';
+    return;
+  }
+
+  selectEl.innerHTML = '<option value="">- select item -</option>';
+  filtered.forEach(it => {
+    const opt = document.createElement('option');
+    opt.value = it.item_id;
+    opt.textContent = `#${it.item_id} - ${it.item_name} (₱${parseFloat(it.price).toFixed(2)} | Stock: ${it.stock_quantity})`;
+    selectEl.appendChild(opt);
+  });
+}
+
+document.getElementById('restaurant_select').addEventListener('change', () => {
+  document.querySelectorAll('.item-select').forEach(populateSelect);
+});
+
 function addRow() {
   const r = document.querySelector('.item-row').cloneNode(true);
-  r.querySelectorAll('input').forEach(i => i.value = i.name === 'quantity[]' ? 1 : '');
+  r.querySelector('input[name="quantity[]"]').value = 1;
+  populateSelect(r.querySelector('.item-select'));
   document.getElementById('item-rows').appendChild(r);
 }
 </script>
