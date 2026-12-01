@@ -97,6 +97,6 @@ INSERT INTO Inventory_Log (item_id, restock_timestamp, quantity_added, previous_
 (1, '2026-11-20 08:00:00', 50, 0, 50, 'Initial stock'),
 (2, '2026-11-20 08:00:00', 40, 0, 40, 'Initial stock'),
 (3, '2026-11-20 08:00:00', 20, 0, 20, 'Initial stock'),
-(3, '2026-11-24 08:00:00', 0, 20, 20, 'Audit check - no change'),
+(3, '2026-11-24 08:00:00', 1, 20, 20, 'Audit check - no change'),
 (4, '2026-11-22 08:00:00', 20, 0, 20, 'Weekly delivery'),
 (7, '2026-11-25 08:00:00', 30, 0, 30, 'Weekly delivery');
