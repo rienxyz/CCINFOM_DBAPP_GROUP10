@@ -41,8 +41,8 @@ require_once __DIR__ . '/functions.php';
         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Transactions</a>
         <ul class="dropdown-menu dropdown-menu-end">
           <li><a class="dropdown-item" href="/food_delivery/transactions/place_order.php">Place Food Order</a></li>
-          <li><a class="dropdown-item" href="/food_delivery/transactions/complete_delivery.php">Complete Delivery</a></li>
           <li><a class="dropdown-item" href="/food_delivery/transactions/process_payment.php">Process Payment</a></li>
+          <li><a class="dropdown-item" href="/food_delivery/transactions/complete_delivery.php">Complete Delivery</a></li>
           <li><a class="dropdown-item" href="/food_delivery/transactions/restock.php">Restock Menu Item</a></li>
         </ul>
       </li>
